@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Calculadora Financiera NCS</title>
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
+
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1a237e">
+<link rel="apple-touch-icon" href="icono_Calculadora.png">
+
+
+    <style>
+        :root {
+            --primary: #1a237e;
+            --accent: #ffd600;
+            --bg: #f4f7f6;
+            --text: #333;
+            --shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            margin: 0;
+            padding: 15px;
+            background-color: var(--bg);
+            color: var(--text);
+        }
+
+        .container {
+            max-width: 900px;
+            margin: auto;
+            background: white;
+            padding: 25px;
+            border-radius: 20px;
+            box-shadow: var(--shadow);
+        }
+
+        .header {
+            text-align: center;
+            color: var(--primary);
+            border-bottom: 3px solid var(--accent);
+            margin-bottom: 25px;
+            padding-bottom: 10px;
+        }
+
+        .header img { max-width: 80px; margin-bottom: 10px; }
+        .header h1 { font-size: 1.8em; margin: 0; font-weight: 800; }
+        .header p { font-size: 1.1em; color: #555; margin: 5px 0 0 0; }
+
+        .menu-fin {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-bottom: 25px;
+            justify-content: center;
+        }
+
+        .menu-btn {
+            background: white;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            padding: 15px 20px;
+            cursor: pointer;
+            transition: 0.2s ease;
+            text-align: left;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .menu-btn.active {
+            background-color: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        .student-info { display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap; }
+        .student-info input { flex: 1; padding: 12px; border: 2px solid #cfd8dc; border-radius: 8px; min-width: 200px; font-size: 16px; }
+
+        .input-group { margin-bottom: 15px; text-align: left; display: none; }
+        .input-group.show { display: block; }
+        .input-group label { font-weight: bold; color: var(--primary); display: block; margin-bottom: 5px; }
+        .input-row { display: flex; gap: 10px; flex-wrap: wrap; }
+        .input-row input { flex: 1; padding: 12px; border: 2px solid #cfd8dc; border-radius: 8px; font-size: 16px; min-width: 150px; }
+
+        .controls { display: flex; gap: 8px; flex-wrap: wrap; margin: 15px 0; justify-content: center; }
+        button { padding: 12px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; flex: 1; min-width: 120px; transition: 0.2s; font-size: 14px; color: white; }
+        .btn-main { background: var(--primary); }
+        .btn-pdf { background: #e65100; display: none; }
+        .btn-clear { background: #d32f2f; }
+
+        .results-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-top: 20px; display: none; }
+        .card { background: #fff; border: 1px solid #eee; padding: 10px; border-radius: 10px; text-align: center; border-top: 4px solid var(--primary); }
+        .val { font-size: 1.2em; font-weight: bold; color: var(--primary); }
+
+        .analysis-box { background: #fff9c4; border: 2px solid #fbc02d; padding: 18px; margin-top: 15px; border-radius: 10px; display: none; color: #5d4037; line-height: 1.6; }
+
+        .personal-area { margin-top: 20px; display: none; }
+        textarea { width: 100%; height: 85px; border: 2px solid #cfd8dc; border-radius: 10px; padding: 10px; font-size: 16px; box-sizing: border-box; }
+
+        .chart-container { position: relative; height: 350px; width: 100%; margin-top: 25px; background: white; border: 1px solid #eee; border-radius: 10px; overflow: hidden;}
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <img src="narciso.png" alt="Logo Institucional">
+        <h1>I.E. Narciso Cabal Salcedo</h1>
+        <p>Laboratorio: Matemáticas Financieras</p>
+    </div>
+
+    <div class="menu-fin">
+        <div class="menu-btn active" onclick="cambiarModulo('compuesto', this)">
+            <i class="fas fa-chart-line" style="color:#0288d1"></i>
+            <div class="card-text">
+                <div class="card-title">Bola de Nieve</div>
+                <div class="card-desc">Crecimiento e Inflación</div>
+            </div>
+        </div>
+        <div class="menu-btn" onclick="cambiarModulo('devaluacion', this)">
+            <i class="fas fa-chart-area" style="color:#e65100"></i>
+            <div class="card-text">
+                <div class="card-title">Pérdida de Valor</div>
+                <div class="card-desc">Devaluación Simple</div>
+            </div>
+        </div>
+        <div class="menu-btn" onclick="cambiarModulo('comparativa', this)">
+            <i class="fas fa-balance-scale" style="color:#2e7d32"></i>
+            <div class="card-text">
+                <div class="card-title">El Gran Dilema</div>
+                <div class="card-desc">Origen Común: Inversión vs. Activo</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="student-info">
+        <input type="text" id="nomEst" placeholder="Nombre del Estudiante">
+        <input type="text" id="grpEst" placeholder="Grupo (ej: 9-3)">
+    </div>
+
+    <div id="panelInputs">
+        <div class="input-group show" id="inputsCompuesto">
+            <label>Interés Compuesto vs. Inflación:</label>
+            <div class="input-row">
+                <input type="text" id="vaComp" placeholder="Capital Inicial (ej: 5M)">
+                <input type="number" id="rComp" placeholder="Interés Banco (%)">
+                <input type="number" id="infComp" placeholder="Inflación Anual (%)">
+                <input type="number" id="nComp" placeholder="Años (n)">
+            </div>
+        </div>
+
+        <div class="input-group" id="inputsDevaluacion">
+            <label>Datos para Devaluación:</label>
+            <div class="input-row">
+                <input type="text" id="vaDev" placeholder="Costo Inicial (ej: 3M)">
+                <input type="number" id="rDev" placeholder="Tasa Devaluación (%)">
+                <input type="number" id="nDev" placeholder="Años (n)">
+            </div>
+        </div>
+
+        <div class="input-group" id="inputsComparativa">
+            <label>El Gran Dilema: Divergencia desde un Origen Común</label>
+            <div class="input-row">
+                <input type="text" id="vaDilema" placeholder="Monto Inicial (ej: 10M)">
+                <input type="number" id="rInv_D" placeholder="Int. Inversión (%)">
+                <input type="number" id="rDev_D" placeholder="Deval. Activo (%)">
+                <input type="number" id="n_Dilema" placeholder="Años a comparar">
+            </div>
+        </div>
+    </div>
+
+    <div class="controls">
+        <button class="btn-main" onclick="simular()">📊 Simular</button>
+        <button class="btn-pdf" id="btnPDF" onclick="exportarPDF()">📄 Exportar PDF</button>
+        <button class="btn-clear" onclick="limpiarTodo()">Limpiar 🧹</button>
+    </div>
+
+    <div class="results-grid" id="resultados"></div>
+
+    <div id="panelRazonamiento" class="analysis-box">
+        <h3 style="margin:0 0 10px 0;">🔍 Razonamiento Financiero:</h3>
+        <p id="txtRazonamiento"></p>
+    </div>
+
+    <div class="personal-area" id="zonaEscritura">
+        <label>Análisis e Interpretación Personal:</label>
+        <textarea id="analisisAlumno" placeholder="Basado en la gráfica, justifica tu decisión financiera..."></textarea>
+    </div>
+
+    <div class="chart-container">
+        <canvas id="graficoFinanciero"></canvas>
+    </div>
+</div>
+
+<script>
+let miChart = null;
+let moduloActual = 'compuesto';
+
+// Función para procesar abreviaturas M y k
+function procesarInput(valor) {
+    if (!valor) return 0;
+    let v = valor.toString().toLowerCase().trim().replace(/,/g, '.');
+    if (v.endsWith('m')) return parseFloat(v) * 1000000;
+    if (v.endsWith('k')) return parseFloat(v) * 1000;
+    return parseFloat(v);
+}
+
+function cambiarModulo(modulo, elem) {
+    moduloActual = modulo;
+    document.querySelectorAll('.menu-btn').forEach(btn => btn.classList.remove('active'));
+    elem.classList.add('active');
+    document.querySelectorAll('.input-group').forEach(panel => panel.classList.remove('show'));
+    document.getElementById(`inputs${modulo.charAt(0).toUpperCase() + modulo.slice(1)}`).classList.add('show');
+    limpiarSimulacion();
+}
+
+function limpiarSimulacion() {
+    document.getElementById('resultados').style.display = 'none';
+    document.getElementById('panelRazonamiento').style.display = 'none';
+    document.getElementById('zonaEscritura').style.display = 'none';
+    document.getElementById('btnPDF').style.display = 'none';
+    if (miChart) miChart.destroy();
+}
+
+function limpiarTodo() { location.reload(); }
+
+function simular() {
+    limpiarSimulacion();
+    switch(moduloActual) {
+        case 'compuesto': simularCompuesto(); break;
+        case 'devaluacion': simularDevaluacion(); break;
+        case 'comparativa': simularComparativa(); break;
+    }
+}
+
+// Módulo 1: Bola de Nieve (Sin Cambios en lógica)
+function simularCompuesto() {
+    const va = procesarInput(document.getElementById('vaComp').value);
+    const r = Number(document.getElementById('rComp').value) / 100;
+    const inf = Number(document.getElementById('infComp').value) / 100;
+    const n = Number(document.getElementById('nComp').value);
+
+    if (va <= 0 || isNaN(n)) return alert("Ingresa datos válidos.");
+
+    const labels = Array.from({length: n + 1}, (_, i) => i);
+    const dataVf = labels.map(año => va * Math.pow(1 + r, año));
+    const dataInf = labels.map(año => va * Math.pow(1 + inf, año));
+    const dataReal = labels.map(año => va * Math.pow((1 + r) / (1 + inf), año));
+
+    const resGrid = document.getElementById('resultados');
+    resGrid.innerHTML = `
+        <div class="card" style="border-top: 4px solid #0288d1"><span>Saldo Banco</span><div class="val">$${dataVf[n].toLocaleString('es-CO',{maximumFractionDigits:0})}</div></div>
+        <div class="card" style="border-top: 4px solid #2e7d32"><span>Poder Real</span><div class="val">$${dataReal[n].toLocaleString('es-CO',{maximumFractionDigits:0})}</div></div>
+    `;
+    resGrid.style.display = 'grid';
+
+    renderGrafico(labels, [
+        {label: 'Mi Dinero', data: dataVf, borderColor: '#0288d1'},
+        {label: 'Inflación', data: dataInf, borderColor: '#d32f2f', borderDash: [5, 5]},
+        {label: 'Poder Real', data: dataReal, borderColor: '#2e7d32'}
+    ]);
+
+    document.getElementById('panelRazonamiento').style.display = 'block';
+    document.getElementById('txtRazonamiento').innerHTML = r > inf ? "✅ Estás ganando riqueza real." : "⚠️ La inflación consume tu ahorro.";
+    activarZonasFinales();
+}
+
+// Módulo 2: Devaluación (Sin Cambios en lógica)
+function simularDevaluacion() {
+    const va = procesarInput(document.getElementById('vaDev').value);
+    const r = Number(document.getElementById('rDev').value) / 100;
+    const n = Number(document.getElementById('nDev').value);
+
+    if (va <= 0 || isNaN(n)) return alert("Ingresa datos válidos.");
+
+    const labels = Array.from({length: n + 1}, (_, i) => i);
+    const dataVf = labels.map(año => va * Math.pow(1 - r, año));
+
+    const resGrid = document.getElementById('resultados');
+    resGrid.innerHTML = `
+        <div class="card"><span>Costo Inicial</span><div class="val">$${va.toLocaleString()}</div></div>
+        <div class="card"><span>Valor Rescate</span><div class="val">$${dataVf[n].toLocaleString('es-CO',{maximumFractionDigits:0})}</div></div>
+    `;
+    resGrid.style.display = 'grid';
+
+    renderGrafico(labels, [{label: 'Pérdida de Valor', data: dataVf, borderColor: '#e65100'}]);
+    document.getElementById('panelRazonamiento').style.display = 'block';
+    document.getElementById('txtRazonamiento').innerHTML = "La gráfica muestra cómo el activo pierde valor por devaluación.";
+    activarZonasFinales();
+}
+
+// Módulo 3: El Gran Dilema (Corregido con Origen Común)
+function simularComparativa() {
+    const va = procesarInput(document.getElementById('vaDilema').value);
+    const rInv = Number(document.getElementById('rInv_D').value) / 100;
+    const rDev = Number(document.getElementById('rDev_D').value) / 100;
+    const n = Number(document.getElementById('n_Dilema').value);
+
+    if (va <= 0 || isNaN(n)) return alert("Ingresa el monto común y los años.");
+
+    const labels = Array.from({length: n + 1}, (_, i) => i);
+    const dataInv = labels.map(año => va * Math.pow(1 + rInv, año));
+    const dataDev = labels.map(año => va * Math.pow(1 - rDev, año));
+
+    const resGrid = document.getElementById('resultados');
+    resGrid.innerHTML = `
+        <div class="card"><span>Vf Inversión</span><div class="val">$${dataInv[n].toLocaleString('es-CO',{maximumFractionDigits:0})}</div></div>
+        <div class="card"><span>Vf Activo</span><div class="val">$${dataDev[n].toLocaleString('es-CO',{maximumFractionDigits:0})}</div></div>
+    `;
+    resGrid.style.display = 'grid';
+
+    renderGrafico(labels, [
+        {label: 'Opción A: Inversión (+)', data: dataInv, borderColor: '#2e7d32'},
+        {label: 'Opción B: Activo (-)', data: dataDev, borderColor: '#e65100', borderDash: [5, 5]}
+    ]);
+
+    document.getElementById('panelRazonamiento').style.display = 'block';
+    const brecha = dataInv[n] - dataDev[n];
+    document.getElementById('txtRazonamiento').innerHTML = `<b>Divergencia:</b> Ambas opciones parten de $${va.toLocaleString()}. <br>Al final, la diferencia (brecha) es de <b>$${brecha.toLocaleString('es-CO',{maximumFractionDigits:0})}</b>.`;
+    activarZonasFinales();
+}
+
+function renderGrafico(labels, datasets) {
+    const ctx = document.getElementById('graficoFinanciero').getContext('2d');
+    if (miChart) miChart.destroy();
+    miChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: datasets.map(ds => ({
+                label: ds.label,
+                data: ds.data,
+                borderColor: ds.borderColor,
+                backgroundColor: ds.borderColor + '1A',
+                borderWidth: 3,
+                tension: 0.3,
+                fill: true,
+                borderDash: ds.borderDash || []
+            }))
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: false,
+            scales: {
+                y: { ticks: { callback: v => '$' + v.toLocaleString() } }
+            }
+        }
+    });
+}
+
+function activarZonasFinales() {
+    document.getElementById('zonaEscritura').style.display = 'block';
+    document.getElementById('btnPDF').style.display = 'block';
+}
+
+function exportarPDF() {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF();
+    const nombre = document.getElementById('nomEst').value || "Estudiante";
+    const canvas = document.getElementById('graficoFinanciero');
+    const imgData = canvas.toDataURL('image/png', 1.0);
+    
+    doc.setFontSize(16);
+    doc.text("I.E. Narciso Cabal Salcedo - Informe Financiero", 10, 15);
+    doc.setFontSize(12);
+    doc.text(`Estudiante: ${nombre}`, 10, 25);
+    doc.addImage(imgData, 'PNG', 15, 35, 180, 80);
+    doc.text("Análisis:", 10, 125);
+    doc.setFontSize(10);
+    doc.text(doc.splitTextToSize(document.getElementById('analisisAlumno').value, 180), 10, 132);
+    doc.save(`Lab_Financiero_${nombre}.pdf`);
+}
+</script>
+
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js')
+        .then(reg => console.log('Service Worker registrado con éxito', reg))
+        .catch(err => console.log('Error al registrar Service Worker', err));
+    });
+  }
+</script>
+
+</body>
+</html>
